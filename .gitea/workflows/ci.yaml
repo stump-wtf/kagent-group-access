@@ -1,0 +1,45 @@
+# ci
+#
+# The pull request gate: `ci / lint` and `ci / test`, both required by branch
+# protection (with `secret-scan / gitleaks` from gitleaks.yaml). Each job runs
+# the Makefile target of the same name, so a local `make check` is this run.
+#
+# @joestump 12/17/2026 - Added with the repository.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ gitea.workflow }}-${{ gitea.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: make lint
+        run: make lint
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: make test
+        run: make test
